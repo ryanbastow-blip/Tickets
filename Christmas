@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Wombwell Main CC - iPhone Tickets</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+    /* Base Styles */
+    body {
+        font-family: 'Comic Neue', cursive;
+        background-color: #E0F7FA;
+        color: #333;
+        text-align: center;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        transition: padding 0.3s;
+    }
+
+    /* Control Bar */
+    .controls {
+        width: 100%;
+        background-color: #B2EBF2;
+        padding: 10px 0;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        flex-wrap: wrap;
+        font-size: 0.9em;
+        transition: opacity 0.3s, visibility 0.3s;
+    }
+    .controls p {
+        margin: 5px 10px;
+        color: #006064;
+        font-weight: bold;
+    }
+    .controls button {
+        background-color: #00BCD4;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 700;
+        margin: 5px;
+    }
+    #downloadBtn { background-color: #FF9800; } /* Orange for Download */
+    #screenshotBtn { background-color: #673AB7; } /* Purple for Screenshot */
+
+    /* Ticket Display Area */
+    #ticket-display {
+        flex-grow: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        box-sizing: border-box;
+        padding-top: 15px;
+    }
+
+    /* Ticket Wrapper (Target for image capture) */
+    #ticket-wrapper-to-copy { 
+        width: 95vw; /* Maximize width for full-screen screenshot */
+        max-width: 400px;
+        box-shadow: 0 8px 20px rgba(0,131,143,0.3);
+        border-radius: 30px;
+        overflow: hidden; 
+        position: relative;
+        /* Ensure ticket is centered vertically */
+        align-self: center;
+    }
+    
+    /* Ticket Content Styles (Same playful design) */
+    .ticket {
+        background-color: #C8E6C9;
+        padding: 25px 20px;
+        height: auto;
+        border: 15px solid #FFFFFF; 
+        border-radius: 30px;
+        box-sizing: border-box;
+        text-align: center;
+    }
+    /* Rest of the ticket internal styles (header-club, header-event, santa-placeholder, admit, id-box, etc.) remain the same for consistency... */
+    .header-club { font-family: 'Comic Neue', cursive; font-weight: 700; font-size: 1em; color: #00796B; margin-bottom: 5px; }
+    .header-event { font-family: 'Fredoka One', cursive; line-height: 1.1; }
+    .header-event span:nth-child(1) { color: #FF5252; font-size: 1.8em; display: block; } 
+    .header-event span:nth-child(2) { color: #0288D1; font-size: 1.6em; display: block; } 
+    .header-event span:nth-child(3) { color: #FF5252; font-size: 1.8em; display: block; margin-bottom: 10px; } 
+    .santa-placeholder { font-size: 4em; margin: 10px 0 15px 0; display: block; }
+    .admit { background-color: #FFECB3; color: #F57C00; font-weight: 700; padding: 8px 15px; border-radius: 25px; display: inline-block; margin-bottom: 20px; font-size: 1.1em; }
+    .id-box { background-color: #B3E5FC; border-radius: 20px; padding: 10px 0; }
+    .id-label { font-size: 0.9em; color: #0277BD; font-weight: 700; margin: 0; }
+    .ticket-id { font-family: 'Fredoka One', monospace; font-size: 2.5em; color: #01579B; margin: 0; line-height: 1.2; }
+    .decoration { position: absolute; font-size: 1.5em; color: rgba(255, 255, 255, 0.7); z-index: 1; }
+    .d1 { top: 30px; left: 15px; } .d2 { top: 10px; right: 10px; } .d3 { bottom: 30px; right: 15px; } .d4 { bottom: 10px; left: 10px; }
+
+    /* Fullscreen/Screenshot Mode */
+    body.screenshot-mode {
+        background-color: #C8E6C9; /* Match body background to ticket background */
+        padding: 0;
+        align-items: stretch; /* Stretch to fill screen */
+    }
+    body.screenshot-mode .controls {
+        opacity: 0;
+        visibility: hidden;
+        height: 0;
+        padding: 0;
+    }
+    body.screenshot-mode #ticket-display {
+        padding: 0;
+        flex-grow: 1;
+    }
+    body.screenshot-mode #ticket-wrapper-to-copy {
+        width: 100vw; /* Take up entire width */
+        max-width: none;
+        box-shadow: none; /* Remove shadow */
+        border-radius: 0;
+        margin: auto; /* Center everything */
+    }
+    body.screenshot-mode .ticket {
+        border-radius: 0;
+        border: none;
+        height: 100vh; /* Fill the vertical screen */
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+</style>
+</head>
+<body>
+
+    <div class="controls" id="controls">
+        <button id="prevBtn" onclick="changeTicket(-1)" disabled><< Prev</button>
+        <button id="screenshotBtn" onclick="toggleScreenshotMode()">Screenshot Mode</button>
+        <button id="downloadBtn" onclick="downloadTicketImage()">Download Image</button>
+        <button id="nextBtn" onclick="changeTicket(1)">Next >></button>
+        <p>Ticket: <span id="currentIdDisplay">#001</span> (of 50)</p>
+    </div>
+
+    <div id="ticket-display">
+        </div>
+
+    <script>
+        let currentTicket = 1;
+        const totalTickets = 50;
+        const display = document.getElementById('ticket-display');
+        const idDisplay = document.getElementById('currentIdDisplay');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const body = document.body;
+
+        function updateButtons() {
+            prevBtn.disabled = currentTicket === 1;
+            nextBtn.disabled = currentTicket === totalTickets;
+        }
+
+        function renderTicket() {
+            const id = currentTicket.toString().padStart(3, '0');
+            idDisplay.textContent = `#${id}`;
+            
+            display.innerHTML = `
+                <div id="ticket-wrapper-to-copy">
+                    <div class="ticket">
+                        <span class="decoration d1">🎁</span>
+                        <span class="decoration d2">🎄</span>
+                        <span class="decoration d3">🎉</span>
+                        <span class="decoration d4">🎈</span>
+
+                        <p class="header-club">WOMBWELL MAIN CRICKET CLUB</p>
+                        <div class="header-event">
+                            <span>KIDS</span>
+                            <span>CHRISTMAS</span>
+                            <span>PARTY!</span>
+                        </div>
+
+                        <span class="santa-placeholder">🎅</span>
+
+                        <div class="admit">ADMIT ONE CHILD</div>
+
+                        <div class="id-box">
+                            <p class="id-label">YOUR TICKET NUMBER:</p>
+                            <p class="ticket-id">#${id}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            updateButtons();
+        }
+
+        function changeTicket(direction) {
+            currentTicket += direction;
+            if (currentTicket < 1) currentTicket = 1;
+            if (currentTicket > totalTickets) currentTicket = totalTickets;
+            renderTicket();
+        }
+
+        // Toggle Fullscreen Mode for clean screenshots
+        function toggleScreenshotMode() {
+            body.classList.toggle('screenshot-mode');
+            const controls = document.getElementById('controls');
+            
+            if (body.classList.contains('screenshot-mode')) {
+                // If entering screenshot mode, hide controls and tell user how to exit
+                controls.style.display = 'none';
+                alert('Screenshot Mode Active: Take your screenshot now. Swipe down from the top-center edge to reveal the controls and exit this mode.');
+            } else {
+                // If exiting, show controls
+                controls.style.display = 'flex';
+            }
+        }
+
+
+        // Function to create and force a download
+        async function downloadTicketImage() {
+            // 1. Convert the HTML ticket wrapper into a Canvas object (Image)
+            const elementToCapture = document.getElementById('ticket-wrapper-to-copy');
+            const canvas = await html2canvas(elementToCapture, { 
+                scale: 3, // High scale for retina screens
+                backgroundColor: null,
+            });
+
+            // 2. Create a download link
+            const id = currentTicket.toString().padStart(3, '0');
+            const link = document.createElement('a');
+            link.href = canvas.toDataURL('image/png');
+            link.download = `Wombwell_Kids_Ticket_${id}.png`;
+            
+            // 3. Trigger the download on the iPhone
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Initial load
+        renderTicket();
+    </script>
+
+</body>
+</html>
